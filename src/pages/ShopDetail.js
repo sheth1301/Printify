@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import Footer from "../components/Footer";
+import { apiRequest } from "../utils/api";
 import "./ShopDetail.css";
 
 function ShopDetail() {
@@ -15,14 +16,7 @@ function ShopDetail() {
     setLoading(true);
     setError("");
 
-    fetch(`/api/shops/${id}`, { signal: controller.signal })
-      .then(async (response) => {
-        const data = await response.json();
-        if (!response.ok) {
-          throw new Error(data.message || "Shop not found");
-        }
-        return data;
-      })
+    apiRequest(`/api/shops/${id}`, { signal: controller.signal })
       .then((data) => setShop(data))
       .catch((err) => {
         if (err.name !== "AbortError") {

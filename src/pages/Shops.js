@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import ShopCard from "../components/ShopCard";
 import Footer from "../components/Footer";
+import { apiRequest } from "../utils/api";
 import "./Shops.css";
 
 const FILTERS = ["all", "open", "busy", "closed"];
@@ -37,14 +38,7 @@ function Shops() {
     setLoading(true);
     setError("");
 
-    fetch(`/api/shops?${params.toString()}`, { signal: controller.signal })
-      .then(async (response) => {
-        const data = await response.json();
-        if (!response.ok) {
-          throw new Error(data.message || "Unable to load shops");
-        }
-        return data;
-      })
+    apiRequest(`/api/shops?${params.toString()}`, { signal: controller.signal })
       .then((data) => {
         setShops(data.map(mapShop));
       })
