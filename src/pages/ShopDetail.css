@@ -1,0 +1,89 @@
+/* Breadcrumb */
+.sd-breadcrumb {
+  background: #fff; border-bottom: 1px solid var(--border); padding: 12px 0;
+}
+.sd-breadcrumb .container { display: flex; align-items: center; gap: 6px; font-size: 0.84rem; }
+.bc-link { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); transition: color var(--t-fast); }
+.bc-link:hover { color: var(--primary); }
+.bc-sep { color: var(--text-light); }
+.bc-current { color: var(--text-dark); font-weight: 500; }
+
+.sd-state-wrap {
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+}
+
+/* Layout */
+.sd-layout {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 24px;
+  padding: 32px 24px 80px;
+  align-items: start;
+}
+.sd-main { display: flex; flex-direction: column; gap: 18px; }
+
+/* Header card */
+.sd-header-card {}
+.sdh-row { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
+.sdh-icon { font-size: 2rem; width: 54px; height: 54px; background: var(--primary-light); border-radius: 14px; display: flex; align-items: center; justify-content: center; }
+.sdh-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.sdh-rating { display: flex; align-items: center; gap: 4px; font-size: 0.8rem; font-weight: 600; color: var(--text-body); }
+.sdh-rating span { color: var(--text-muted); font-weight: 400; }
+.sdh-name { font-size: 1.6rem; font-weight: 800; margin-bottom: 18px; }
+.sdh-info-grid { display: flex; flex-direction: column; gap: 10px; }
+.sdh-info-item { display: flex; align-items: flex-start; gap: 9px; font-size: 0.875rem; color: var(--text-muted); }
+.sdh-info-item svg { color: var(--primary); margin-top: 2px; flex-shrink: 0; }
+
+/* Queue */
+.queue-card {}
+.queue-header { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
+.queue-header svg { color: var(--primary); }
+.queue-header h3 { margin: 0; }
+.queue-body { display: flex; align-items: flex-start; gap: 24px; }
+.queue-time { display: flex; align-items: baseline; gap: 4px; flex-shrink: 0; }
+.qt-val { font-size: 3rem; font-weight: 900; color: var(--primary); line-height: 1; }
+.qt-unit { font-size: 1rem; font-weight: 600; color: var(--text-muted); }
+.qt-label { font-weight: 600; font-size: 0.9rem; margin-bottom: 4px; }
+.qt-note { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px; }
+.queue-bar-wrap { display: flex; align-items: center; gap: 10px; }
+.queue-bar-track { flex: 1; height: 6px; background: var(--border); border-radius: 10px; overflow: hidden; min-width: 120px; }
+.queue-bar-fill { height: 100%; background: var(--primary); border-radius: 10px; transition: width 1s ease; }
+.queue-bar-label { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); }
+.queue-closed { color: var(--text-muted); font-size: 0.9rem; }
+
+/* Services */
+.services-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+.service-chip {
+  padding: 5px 13px;
+  background: var(--primary-light);
+  border: 1px solid #bfdbfe;
+  border-radius: 100px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+/* Sidebar */
+.sd-sidebar { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 80px; }
+
+.upload-cta { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.ucta-icon { font-size: 1.8rem; width: 52px; height: 52px; background: var(--primary-light); border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+.upload-cta h3 { font-size: 1rem; }
+.upload-cta p { font-size: 0.82rem; color: var(--text-muted); line-height: 1.6; }
+.ucta-btn { width: 100%; justify-content: center; }
+.ucta-secure { display: flex; align-items: center; gap: 5px; font-size: 0.73rem; color: var(--text-light); }
+.ucta-secure svg { color: var(--success); }
+
+.directions-cta h3 { font-size: 0.95rem; margin-bottom: 6px; }
+.directions-cta p { font-size: 0.8rem; color: var(--text-muted); }
+
+@media (max-width: 900px) {
+  .sd-layout { grid-template-columns: 1fr; }
+  .sd-sidebar { position: static; }
+}

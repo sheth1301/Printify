@@ -1,0 +1,132 @@
+.auth-page {
+  background:
+    radial-gradient(circle at top right, rgba(31, 111, 120, 0.18), transparent 28%),
+    radial-gradient(circle at bottom left, rgba(242, 184, 128, 0.24), transparent 24%),
+    linear-gradient(180deg, #fbfaf7 0%, #f7f5f0 100%);
+}
+
+.auth-shell {
+  padding: 56px 0 72px;
+}
+
+.auth-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(360px, 0.8fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.auth-copy {
+  padding: 42px 0;
+}
+
+.auth-copy h1 {
+  margin: 18px 0 16px;
+  max-width: 660px;
+}
+
+.auth-copy p {
+  max-width: 580px;
+}
+
+.auth-points {
+  display: grid;
+  gap: 14px;
+  margin-top: 28px;
+}
+
+.auth-point {
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.auth-card {
+  padding: 28px;
+  border-radius: 30px;
+  box-shadow: var(--shadow-lg);
+}
+
+.auth-card,
+.auth-head,
+.auth-role-switch {
+  display: grid;
+  gap: 18px;
+}
+
+.auth-head p {
+  color: var(--text-muted);
+}
+
+.auth-role-switch {
+  gap: 12px;
+}
+
+.auth-role-button {
+  text-align: left;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--bg-soft);
+  transition: border-color var(--t-fast), transform var(--t-fast), box-shadow var(--t-fast);
+}
+
+.auth-role-button strong,
+.auth-role-button span {
+  display: block;
+}
+
+.auth-role-button strong {
+  color: var(--text-dark);
+  margin-bottom: 6px;
+}
+
+.auth-role-button span {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.auth-role-button.active {
+  border-color: rgba(31, 111, 120, 0.34);
+  box-shadow: var(--shadow-focus);
+  transform: translateY(-1px);
+}
+
+.auth-alert {
+  padding: 14px 16px;
+  border-radius: 18px;
+}
+
+.auth-alert-error {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid rgba(201, 83, 83, 0.22);
+}
+
+.auth-submit {
+  width: 100%;
+}
+
+.auth-meta {
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.auth-meta a {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .auth-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-copy {
+    padding-bottom: 0;
+  }
+}

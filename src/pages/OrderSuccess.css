@@ -1,0 +1,66 @@
+.success-page { background:var(--bg); }
+.success-wrap {
+  display:flex; flex-direction:column; align-items:center;
+  text-align:center; gap:20px; padding:72px 24px 80px;
+  max-width:520px;
+}
+
+.success-check {
+  width:76px; height:76px; background:var(--success); border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 0 0 12px rgba(5,150,105,0.1), 0 6px 20px rgba(5,150,105,0.3);
+}
+
+.success-tag {
+  padding:4px 14px; background:var(--success-bg); border:1px solid #a7f3d0;
+  border-radius:100px; font-size:0.73rem; font-weight:700;
+  color:var(--success); letter-spacing:0.05em; text-transform:uppercase;
+}
+
+.success-title { font-size:2rem; margin:0; }
+.success-sub { color:var(--text-muted); font-size:0.925rem; }
+.success-sub strong { color:var(--text-dark); }
+
+/* ID Card */
+.success-id-card {
+  background:#fff; border:1px solid var(--border); border-radius:var(--radius-xl);
+  padding:24px 36px; width:100%; box-shadow:var(--shadow-md);
+  display:flex; flex-direction:column; align-items:center; gap:8px;
+}
+.sid-label { font-size:0.72rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.06em; }
+.sid-value-row { display:flex; align-items:center; gap:12px; }
+.sid-value { font-size:2rem; font-weight:900; color:var(--primary); letter-spacing:0.05em; }
+.sid-copy {
+  display:flex; align-items:center; gap:5px;
+  padding:6px 12px; background:var(--primary-light);
+  border:1px solid var(--primary-mid); border-radius:var(--radius-sm);
+  color:var(--primary); font-size:0.78rem; font-weight:600;
+  transition:all var(--t-fast);
+}
+.sid-copy:hover { background:#dbeafe; }
+.sid-hint { font-size:0.78rem; color:var(--text-muted); }
+
+/* Chips */
+.success-chips { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+.schip {
+  padding:6px 14px; background:#fff; border:1px solid var(--border);
+  border-radius:100px; font-size:0.8rem; font-weight:500; color:var(--text-body);
+}
+
+/* Steps */
+.success-steps {
+  background:#fff; border:1px solid var(--border); border-radius:var(--radius-lg);
+  padding:22px 24px; width:100%; text-align:left;
+}
+.success-steps h3 { font-size:0.95rem; margin-bottom:14px; }
+.ss-item {
+  display:flex; align-items:center; gap:12px;
+  font-size:0.85rem; color:var(--text-body);
+  padding:9px 12px; background:var(--bg-soft); border-radius:var(--radius-sm);
+  margin-bottom:8px;
+}
+.ss-item:last-child { margin-bottom:0; }
+.ss-icon { font-size:1.1rem; flex-shrink:0; }
+
+/* Actions */
+.success-actions { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
