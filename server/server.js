@@ -7,6 +7,10 @@ const path     = require('path');
 dotenv.config({ path: path.join(__dirname, '.env') });
 
 const app = express();
+const defaultAllowedOrigins = [
+  'http://localhost:3000',
+  'https://printify-murex.vercel.app',
+];
 const configuredOrigins = [
   process.env.CLIENT_URL,
   process.env.CLIENT_URLS,
@@ -15,12 +19,8 @@ const configuredOrigins = [
   .flatMap((value) => value.split(','))
   .map((origin) => origin.trim())
   .filter(Boolean);
-const allowedOrigins = configuredOrigins.length > 0
-  ? configuredOrigins
-  : ['http://localhost:3000'];
-
-/* ── Middleware ──────────────────────────────────── */
-app.use(cors({
+const allowedOrigins = [...new Set([...defaultAllowedOrigins, ...configuredOrigins])];
+const corsOptions = {
   origin(origin, callback) {
     if (!origin || allowedOrigins.includes(origin)) {
       return callback(null, true);
@@ -29,7 +29,14 @@ app.use(cors({
     return callback(new Error(`CORS origin not allowed: ${origin}`));
   },
   credentials: true,
-}));
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  optionsSuccessStatus: 204,
+};
+
+/* ── Middleware ──────────────────────────────────── */
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 app.use(express.json());
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
