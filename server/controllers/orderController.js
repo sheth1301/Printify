@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const path = require('path');
 const Order = require('../models/Order');
 const Shop = require('../models/Shop');
 const {
@@ -8,12 +9,32 @@ const {
 } = require('../utils/orderStatus');
 const { syncShopQueueTime } = require('../utils/shopQueue');
 
-const formatOrder = (order) => {
+const getFileUrl = (req, filePath = '') => {
+  if (!filePath) {
+    return '';
+  }
+
+  const relativePath = `/uploads/${encodeURIComponent(filePath)}`;
+  if (!req) {
+    return relativePath;
+  }
+
+  const forwardedProto = req.headers['x-forwarded-proto'];
+  const protocol = forwardedProto ? forwardedProto.split(',')[0].trim() : req.protocol;
+  const host = req.get('host');
+
+  return host ? `${protocol}://${host}${relativePath}` : relativePath;
+};
+
+const formatOrder = (order, req) => {
   const plainOrder = order.toObject ? order.toObject() : order;
   const normalizedStatus = normalizeOrderStatus(plainOrder.status);
+  const fileExtension = path.extname(plainOrder.fileName || plainOrder.filePath || '').toLowerCase();
 
   return {
     ...plainOrder,
+    fileExtension,
+    fileUrl: getFileUrl(req, plainOrder.filePath),
     rawStatus: plainOrder.status,
     status: normalizedStatus,
   };
@@ -83,7 +104,7 @@ const createOrder = async (req, res) => {
     const populatedOrder = await Order.findById(order._id).populate('shop', 'name queueTime status');
 
     return res.status(201).json({
-      ...formatOrder(populatedOrder),
+      ...formatOrder(populatedOrder, req),
       queueTime,
     });
   } catch (error) {
@@ -103,7 +124,7 @@ const getTrackedOrder = async (req, res) => {
     await syncShopQueueTime(order.shop?._id || order.shop);
     const refreshedOrder = await Order.findById(order._id).populate('shop', 'name address queueTime status');
 
-    return res.json(formatOrder(refreshedOrder));
+    return res.json(formatOrder(refreshedOrder, req));
   } catch (error) {
     return res.status(500).json({ message: error.message || 'Unable to fetch order' });
   }
@@ -120,7 +141,7 @@ const getUserOrders = async (req, res) => {
       .populate('shop', 'name queueTime status address')
       .sort({ createdAt: -1 });
 
-    return res.json(orders.map(formatOrder));
+    return res.json(orders.map((order) => formatOrder(order, req)));
   } catch (error) {
     return res.status(500).json({ message: error.message || 'Unable to fetch user orders' });
   }
@@ -145,7 +166,7 @@ const getOwnerShopOrders = async (req, res) => {
 
     return res.json({
       shop,
-      orders: orders.map(formatOrder),
+      orders: orders.map((order) => formatOrder(order, req)),
     });
   } catch (error) {
     return res.status(500).json({ message: error.message || 'Unable to fetch shop orders' });
@@ -181,7 +202,7 @@ const updateOrderStatus = async (req, res) => {
       .populate('user', 'name email');
 
     return res.json({
-      ...formatOrder(populatedOrder),
+      ...formatOrder(populatedOrder, req),
       queueTime,
     });
   } catch (error) {

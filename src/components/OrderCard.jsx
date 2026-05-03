@@ -1,8 +1,9 @@
-import { getStatusMeta, isImageFile } from "../utils/orderStatus";
+import { getStatusMeta } from "../utils/orderStatus";
+import { getOrderFileUrl, isImageFile } from "../utils/orderFiles";
 
 function OrderCard({ order, onViewReceipt, showReceiptAction = false }) {
   const status = getStatusMeta(order.status);
-  const previewUrl = order.filePath ? `/uploads/${order.filePath}` : "";
+  const previewUrl = getOrderFileUrl(order);
   const hasReceipt = showReceiptAction && order.paymentStatus === "paid";
 
   return (

@@ -44,6 +44,7 @@
   border: 1px solid rgba(217, 206, 194, 0.72);
   border-radius: 28px;
   padding: 24px;
+  min-width: 0;
   box-shadow: 0 18px 45px rgba(31, 41, 51, 0.08);
   backdrop-filter: blur(10px);
   transition: transform var(--t-base), box-shadow var(--t-base);
@@ -288,6 +289,69 @@
   gap: 10px;
 }
 
+.order-management-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.owner-order-card {
+  display: grid;
+  gap: 18px;
+  padding: 20px;
+  border-radius: 24px;
+  border: 1px solid var(--border);
+  background: rgba(253, 251, 247, 0.92);
+  min-width: 0;
+}
+
+.owner-order-head,
+.owner-order-file-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.owner-order-file-badge {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  min-width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(31, 111, 120, 0.12), rgba(242, 184, 128, 0.25));
+  color: var(--text-dark);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.owner-order-file-copy,
+.owner-order-file-copy strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.owner-order-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+}
+
+.owner-order-detail-grid > div {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.88);
+}
+
+.owner-order-detail-grid span {
+  color: var(--text-muted);
+}
+
 .order-table-wrap {
   overflow-x: auto;
   margin-top: 18px;
@@ -338,6 +402,43 @@
 .receipt-preview-card {
   display: grid;
   gap: 16px;
+}
+
+.document-modal .receipt-card {
+  width: min(980px, 100%);
+}
+
+.document-card {
+  display: grid;
+  gap: 20px;
+  max-height: min(92vh, 980px);
+  overflow: hidden;
+}
+
+.document-preview-shell {
+  min-height: 320px;
+  max-height: 56vh;
+  overflow: hidden;
+  border-radius: 24px;
+  border: 1px solid var(--border);
+  background: rgba(248, 250, 252, 0.9);
+}
+
+.document-preview-frame,
+.document-preview-image {
+  display: block;
+  width: 100%;
+  height: min(56vh, 640px);
+  border: 0;
+}
+
+.document-preview-image {
+  object-fit: contain;
+  background: #fff;
+}
+
+.document-meta-grid {
+  margin-top: 0;
 }
 
 .receipt-modal {
@@ -425,7 +526,9 @@
 
   .order-card-top,
   .order-preview,
-  .order-card-grid {
+  .order-card-grid,
+  .owner-order-head,
+  .owner-order-file-row {
     flex-direction: column;
   }
 
@@ -435,5 +538,16 @@
 
   .receipt-grid {
     grid-template-columns: 1fr;
+  }
+
+  .document-card {
+    max-height: 94vh;
+  }
+
+  .document-preview-shell,
+  .document-preview-frame,
+  .document-preview-image {
+    max-height: 42vh;
+    min-height: 240px;
   }
 }
