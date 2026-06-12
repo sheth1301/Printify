@@ -83,7 +83,11 @@ function OrderManagement({
                     <p className="eyebrow">File</p>
                     <strong>{order.fileName}</strong>
                     <p className="muted-text">
-                      {order.pages} pages / {order.copies} copies
+                      {order.pageOption === "all"
+                        ? "All Pages"
+                        : order.customPages || "Custom Pages"}
+                      {" / "}
+                      {order.copies} copies
                       {order.fileSize ? ` / ${formatFileSize(order.fileSize)}` : ""}
                     </p>
                   </div>
@@ -102,8 +106,12 @@ function OrderManagement({
                   </div>
                   <div>
                     <span className="eyebrow">Document</span>
-                    <strong>{pdfFile ? `${order.filePageCount || order.pages || 1} PDF page${(order.filePageCount || order.pages || 1) > 1 ? "s" : ""}` : fileExtension.toUpperCase()}</strong>
-                    <span>{order.fileChecksum ? `SHA-256 ${order.fileChecksum.slice(0, 10)}...` : "Validated upload"}</span>
+                    <strong>
+                      {pdfFile
+                        ? `${order.filePageCount || 1} PDF page${(order.filePageCount || 1) > 1 ? "s" : ""
+                        }`
+                        : fileExtension.toUpperCase()}
+                    </strong>                    <span>{order.fileChecksum ? `SHA-256 ${order.fileChecksum.slice(0, 10)}...` : "Validated upload"}</span>
                   </div>
                 </div>
 
