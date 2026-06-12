@@ -5,6 +5,8 @@ import { apiRequest } from "../utils/api";
 import "./Upload.css";
 
 const PRICES = { bw: 2, color: 8 };
+const MAX_UPLOAD_SIZE = 50 * 1024 * 1024;
+const ACCEPTED_EXTENSIONS = /\.(pdf|png|jpe?g|gif)$/i;
 
 function Upload() {
   const { id } = useParams();
@@ -15,6 +17,7 @@ function Upload() {
   const [loadingShop, setLoadingShop] = useState(true);
   const [shopError, setShopError] = useState("");
   const [file, setFile] = useState(null);
+  const [fileError, setFileError] = useState("");
   const [dragging, setDragging] = useState(false);
   const [printType, setPrintType] = useState("print");
   const [colorMode, setColorMode] = useState("bw");
@@ -52,9 +55,27 @@ function Upload() {
   const amount = unitPrice * totalPages * copies;
 
   const handleFile = (selectedFile) => {
-    if (selectedFile && (selectedFile.type === "application/pdf" || selectedFile.type.startsWith("image/"))) {
-      setFile(selectedFile);
+    if (!selectedFile) {
+      return;
     }
+
+    const validType = selectedFile.type === "application/pdf" || selectedFile.type.startsWith("image/");
+    const validExtension = ACCEPTED_EXTENSIONS.test(selectedFile.name);
+
+    if (!validType && !validExtension) {
+      setFile(null);
+      setFileError("Upload a PDF or image file.");
+      return;
+    }
+
+    if (selectedFile.size > MAX_UPLOAD_SIZE) {
+      setFile(null);
+      setFileError("File size must be 50 MB or less.");
+      return;
+    }
+
+    setFileError("");
+    setFile(selectedFile);
   };
 
   const handleDrop = (event) => {
@@ -67,7 +88,10 @@ function Upload() {
 
   const handleContinue = (event) => {
     event.preventDefault();
-    if (!file || !shop) return;
+    if (!file || !shop) {
+      setFileError("Choose a valid file before continuing.");
+      return;
+    }
     setSubmitting(true);
     const orderId = `PRT${Math.floor(10000 + Math.random() * 90000)}`;
 
@@ -153,7 +177,7 @@ function Upload() {
                   <button
                     type="button"
                     className="fp-remove"
-                    onClick={(event) => { event.stopPropagation(); setFile(null); }}
+                    onClick={(event) => { event.stopPropagation(); setFile(null); setFileError(""); }}
                   >
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
                   </button>
@@ -167,6 +191,7 @@ function Upload() {
                 </div>
               )}
             </div>
+            {fileError ? <div className="dashboard-alert error" style={{ marginTop: "14px" }}>{fileError}</div> : null}
           </div>
 
           <div className="card up-card">

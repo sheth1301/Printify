@@ -1,6 +1,13 @@
 import { useState } from "react";
 import DocumentPreviewModal from "./DocumentPreviewModal";
-import { getFileExtension, getOrderFileUrl, canPreviewFile } from "../utils/orderFiles";
+import {
+  canPreviewFile,
+  downloadOrderFile,
+  formatFileSize,
+  getFileExtension,
+  getOrderFileUrl,
+  isPdfFile,
+} from "../utils/orderFiles";
 import { getStatusMeta, normalizeStatus } from "../utils/orderStatus";
 
 const ACTIONS = {
@@ -22,6 +29,20 @@ function OrderManagement({
   onStatusChange,
 }) {
   const [documentState, setDocumentState] = useState({ order: null, autoPrint: false });
+  const [downloadingOrderId, setDownloadingOrderId] = useState("");
+  const [fileError, setFileError] = useState("");
+
+  const handleDownload = async (order) => {
+    try {
+      setDownloadingOrderId(order._id);
+      setFileError("");
+      await downloadOrderFile(order);
+    } catch (error) {
+      setFileError(error.message || "Unable to download file");
+    } finally {
+      setDownloadingOrderId("");
+    }
+  };
 
   return (
     <>
@@ -34,6 +55,8 @@ function OrderManagement({
           </div>
         </div>
 
+        {fileError ? <div className="dashboard-alert error">{fileError}</div> : null}
+
         <div className="order-management-grid">
           {orders.length ? orders.map((order) => {
             const status = getStatusMeta(order.status);
@@ -41,6 +64,7 @@ function OrderManagement({
             const fileUrl = getOrderFileUrl(order);
             const previewable = fileUrl && canPreviewFile(order.fileName);
             const fileExtension = getFileExtension(order.fileName) || "file";
+            const pdfFile = isPdfFile(order.fileName);
 
             return (
               <article key={order._id} className="owner-order-card">
@@ -58,7 +82,10 @@ function OrderManagement({
                   <div className="owner-order-file-copy">
                     <p className="eyebrow">File</p>
                     <strong>{order.fileName}</strong>
-                    <p className="muted-text">{order.pages} pages / {order.copies} copies</p>
+                    <p className="muted-text">
+                      {order.pages} pages / {order.copies} copies
+                      {order.fileSize ? ` / ${formatFileSize(order.fileSize)}` : ""}
+                    </p>
                   </div>
                 </div>
 
@@ -72,6 +99,11 @@ function OrderManagement({
                     <span className="eyebrow">Placed</span>
                     <strong>{new Date(order.createdAt).toLocaleDateString()}</strong>
                     <span>{new Date(order.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                  </div>
+                  <div>
+                    <span className="eyebrow">Document</span>
+                    <strong>{pdfFile ? `${order.filePageCount || order.pages || 1} PDF page${(order.filePageCount || order.pages || 1) > 1 ? "s" : ""}` : fileExtension.toUpperCase()}</strong>
+                    <span>{order.fileChecksum ? `SHA-256 ${order.fileChecksum.slice(0, 10)}...` : "Validated upload"}</span>
                   </div>
                 </div>
 
@@ -90,13 +122,20 @@ function OrderManagement({
                         className="btn btn-outline btn-sm"
                         onClick={() => setDocumentState({ order, autoPrint: true })}
                       >
-                        Print File
+                        Print
                       </button>
                     </>
-                  ) : fileUrl ? (
-                    <a href={fileUrl} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">
-                      Open File
-                    </a>
+                  ) : null}
+
+                  {fileUrl ? (
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={() => handleDownload(order)}
+                      disabled={downloadingOrderId === order._id}
+                    >
+                      {downloadingOrderId === order._id ? "Downloading..." : "Download"}
+                    </button>
                   ) : null}
 
                   {nextActions.length ? nextActions.map((action) => (

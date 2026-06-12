@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import Footer from "../components/Footer";
+import DashboardSkeleton from "../components/DashboardSkeleton";
 import OwnerSetupPrompt from "../components/OwnerSetupPrompt";
 import OrderHistoryList from "../components/OrderHistoryList";
 import useOwnerDashboardData from "../hooks/useOwnerDashboardData";
@@ -34,7 +35,7 @@ function OwnerHistory() {
           {error && <div className="dashboard-alert error">{error}</div>}
 
           {loading ? (
-            <div className="dashboard-empty">Loading your history...</div>
+            <DashboardSkeleton cards={3} />
           ) : shopMissing ? (
             <OwnerSetupPrompt description="Add your shop details to start building your completed order history." />
           ) : (

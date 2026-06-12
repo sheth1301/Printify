@@ -1,7 +1,9 @@
 const mongoose = require('mongoose');
 const path = require('path');
+const fs = require('fs');
 const Order = require('../models/Order');
 const Shop = require('../models/Shop');
+const { uploadDir } = require('../middleware/orderUpload');
 const {
   getAllowedStatuses,
   normalizeOrderStatus,
@@ -9,12 +11,11 @@ const {
 } = require('../utils/orderStatus');
 const { syncShopQueueTime } = require('../utils/shopQueue');
 
-const getFileUrl = (req, filePath = '') => {
-  if (!filePath) {
+const getAbsoluteRoute = (req, relativePath = '') => {
+  if (!relativePath) {
     return '';
   }
 
-  const relativePath = `/uploads/${encodeURIComponent(filePath)}`;
   if (!req) {
     return relativePath;
   }
@@ -26,18 +27,57 @@ const getFileUrl = (req, filePath = '') => {
   return host ? `${protocol}://${host}${relativePath}` : relativePath;
 };
 
+const getFileUrl = (req, orderId = '') => (
+  getAbsoluteRoute(req, orderId ? `/api/orders/${orderId}/file` : '')
+);
+
+const getFileDownloadUrl = (req, orderId = '') => (
+  getAbsoluteRoute(req, orderId ? `/api/orders/${orderId}/file/download` : '')
+);
+
 const formatOrder = (order, req) => {
   const plainOrder = order.toObject ? order.toObject() : order;
   const normalizedStatus = normalizeOrderStatus(plainOrder.status);
   const fileExtension = path.extname(plainOrder.fileName || plainOrder.filePath || '').toLowerCase();
+  const orderId = String(plainOrder._id || '');
 
   return {
     ...plainOrder,
     fileExtension,
-    fileUrl: getFileUrl(req, plainOrder.filePath),
+    fileUrl: getFileUrl(req, orderId),
+    fileDownloadUrl: getFileDownloadUrl(req, orderId),
+    hasFile: Boolean(plainOrder.filePath),
     rawStatus: plainOrder.status,
     status: normalizedStatus,
   };
+};
+
+const getSafeFilePath = (fileName = '') => {
+  if (!fileName) {
+    return '';
+  }
+
+  const resolvedUploadDir = path.resolve(uploadDir);
+  const resolvedFilePath = path.resolve(uploadDir, path.basename(fileName));
+  return resolvedFilePath.startsWith(resolvedUploadDir) ? resolvedFilePath : '';
+};
+
+const userCanAccessOrderFile = (order, user) => {
+  if (!order || !user) {
+    return false;
+  }
+
+  const userId = user._id.toString();
+  const orderUserId = order.user?._id?.toString?.() || order.user?.toString?.();
+  const ownerId = order.shop?.owner?._id?.toString?.() || order.shop?.owner?.toString?.();
+
+  return orderUserId === userId || ownerId === userId;
+};
+
+const cleanupUploadedFile = async (filePath = '') => {
+  if (filePath) {
+    await fs.promises.unlink(filePath).catch(() => undefined);
+  }
 };
 
 const findOwnerShop = async (ownerId) => {
@@ -51,6 +91,8 @@ const findOwnerShop = async (ownerId) => {
 };
 
 const createOrder = async (req, res) => {
+  let savedFilePath = req.validatedFile?.path;
+
   try {
     const {
       shopId,
@@ -68,15 +110,23 @@ const createOrder = async (req, res) => {
       customerPhone,
     } = req.body;
 
+    if (!req.validatedFile) {
+      return res.status(400).json({ message: 'A valid PDF or image file is required' });
+    }
+
     const shop = mongoose.Types.ObjectId.isValid(shopId)
       ? await Shop.findById(shopId)
       : await Shop.findOne({ name: shopName });
 
     if (!shop) {
+      await cleanupUploadedFile(savedFilePath);
+      savedFilePath = '';
       return res.status(404).json({ message: 'Shop not found' });
     }
 
     if (shop.status === 'closed') {
+      await cleanupUploadedFile(savedFilePath);
+      savedFilePath = '';
       return res.status(400).json({ message: 'Shop is currently closed' });
     }
 
@@ -87,18 +137,24 @@ const createOrder = async (req, res) => {
       customerName: customerName || req.user?.name || '',
       customerEmail: customerEmail || req.user?.email || '',
       customerPhone: customerPhone || req.user?.phone || '',
-      fileName: req.file ? req.file.originalname : req.body.fileName || 'document',
-      filePath: req.file ? req.file.filename : '',
+      fileName: req.validatedFile.originalName,
+      filePath: req.validatedFile.filename,
+      fileMimeType: req.validatedFile.mimeType,
+      fileSize: req.validatedFile.size,
+      fileChecksum: req.validatedFile.checksum,
+      filePageCount: req.validatedFile.pageCount,
       printType,
       colorMode,
       sides,
       copies: Number(copies) || 1,
-      pages: Number(pages) || 1,
+      pages: Number(pages) || req.validatedFile.pageCount || 1,
       notes,
       amount: Number(amount) || 0,
       paymentStatus: paymentStatus || 'paid',
       status: 'pending',
     });
+
+    savedFilePath = '';
 
     const queueTime = await syncShopQueueTime(shop._id);
     const populatedOrder = await Order.findById(order._id).populate('shop', 'name queueTime status');
@@ -108,6 +164,8 @@ const createOrder = async (req, res) => {
       queueTime,
     });
   } catch (error) {
+    await cleanupUploadedFile(savedFilePath);
+
     return res.status(500).json({ message: error.message || 'Unable to create order' });
   }
 };
@@ -139,7 +197,9 @@ const getUserOrders = async (req, res) => {
       ],
     })
       .populate('shop', 'name queueTime status address')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .lean();
 
     return res.json(orders.map((order) => formatOrder(order, req)));
   } catch (error) {
@@ -155,21 +215,79 @@ const getOwnerShopOrders = async (req, res) => {
       return res.status(404).json({ message: 'No shop found for this owner' });
     }
 
-    const orders = await Order.find({
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 200);
+    const skip = (page - 1) * limit;
+    const statuses = String(req.query.statuses || '')
+      .split(',')
+      .map((status) => status.trim())
+      .filter(Boolean);
+
+    const orderQuery = {
       $or: [
         { shop: shop._id },
         { shopId: shop._id },
       ],
-    })
-      .populate('user', 'name email')
-      .sort({ createdAt: -1 });
+    };
+
+    if (statuses.length) {
+      orderQuery.status = { $in: statuses };
+    }
+
+    const [orders, total] = await Promise.all([
+      Order.find(orderQuery)
+        .populate('user', 'name email')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      Order.countDocuments(orderQuery),
+    ]);
 
     return res.json({
       shop,
       orders: orders.map((order) => formatOrder(order, req)),
+      pagination: {
+        page,
+        limit,
+        total,
+        hasMore: skip + orders.length < total,
+      },
     });
   } catch (error) {
     return res.status(500).json({ message: error.message || 'Unable to fetch shop orders' });
+  }
+};
+
+const serveOrderFile = async (req, res) => {
+  try {
+    const order = await Order.findById(req.params.id).populate('shop', 'owner');
+
+    if (!order || !order.filePath) {
+      return res.status(404).json({ message: 'File not found' });
+    }
+
+    if (!userCanAccessOrderFile(order, req.user)) {
+      return res.status(403).json({ message: 'Not authorized to access this file' });
+    }
+
+    const filePath = getSafeFilePath(order.filePath);
+    if (!filePath || !fs.existsSync(filePath)) {
+      return res.status(404).json({ message: 'Stored file is missing' });
+    }
+
+    const download = req.params.action === 'download' || req.query.download === '1';
+    const disposition = download ? 'attachment' : 'inline';
+    const safeName = path.basename(order.fileName || 'document.pdf').replace(/"/g, '');
+
+    res.setHeader('Content-Type', order.fileMimeType || 'application/octet-stream');
+    res.setHeader('Content-Disposition', `${disposition}; filename="${safeName}"`);
+    res.setHeader('Cache-Control', 'private, max-age=60');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+
+    return res.sendFile(filePath);
+  } catch (error) {
+    return res.status(500).json({ message: error.message || 'Unable to load file' });
   }
 };
 
@@ -215,5 +333,6 @@ module.exports = {
   getTrackedOrder,
   getUserOrders,
   getOwnerShopOrders,
+  serveOrderFile,
   updateOrderStatus,
 };

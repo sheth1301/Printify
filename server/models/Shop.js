@@ -20,5 +20,8 @@ const ShopSchema = new mongoose.Schema({
 });
 
 ShopSchema.index({ location: '2dsphere' });
+ShopSchema.index({ owner: 1 }, { unique: true });
+ShopSchema.index({ status: 1, queueTime: 1 });
+ShopSchema.index({ name: 'text', address: 'text' });
 
 module.exports = mongoose.model('Shop', ShopSchema);

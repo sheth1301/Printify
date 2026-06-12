@@ -9,6 +9,7 @@ dotenv.config({ path: path.join(__dirname, '.env') });
 const app = express();
 const defaultAllowedOrigins = [
   'http://localhost:3000',
+  'http://localhost:5000',
   'https://printify-murex.vercel.app',
 ];
 const configuredOrigins = [
@@ -37,8 +38,12 @@ const corsOptions = {
 /* ── Middleware ──────────────────────────────────── */
 app.use(cors(corsOptions));
 app.options('*', cors(corsOptions));
-app.use(express.json());
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.disable('x-powered-by');
+app.use(express.json({ limit: '1mb' }));
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  next();
+});
 
 /* ── Routes ──────────────────────────────────────── */
 app.use('/api/auth',   require('./routes/auth'));

@@ -87,17 +87,6 @@ function Payment() {
       body: formData,
     })
       .then((data) => {
-        const trackerData = {
-          orderId: data.orderId,
-          shopName: data.shopName || shopName,
-          status: data.status,
-          printType: data.printType,
-          colorMode: data.colorMode,
-          copies: data.copies,
-          updatedAt: new Date().toISOString(),
-        };
-        localStorage.setItem("activeOrderTracker", JSON.stringify(trackerData));
-        window.dispatchEvent(new Event("active-order-tracker-updated"));
         setSavedOrder(data);
         setPaid(true);
       })

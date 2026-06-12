@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import Footer from "../components/Footer";
+import DashboardSkeleton from "../components/DashboardSkeleton";
 import OwnerSetupPrompt from "../components/OwnerSetupPrompt";
 import OrderManagement from "../components/OrderManagement";
 import useOwnerDashboardData from "../hooks/useOwnerDashboardData";
@@ -40,7 +41,7 @@ function OwnerQueue() {
           {error && <div className="dashboard-alert error">{error}</div>}
 
           {loading ? (
-            <div className="dashboard-empty">Loading your queue...</div>
+            <DashboardSkeleton cards={4} />
           ) : shopMissing ? (
             <OwnerSetupPrompt description="Add your shop details to start managing active customer orders." />
           ) : (

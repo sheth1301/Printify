@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import Footer from "../components/Footer";
+import DashboardSkeleton from "../components/DashboardSkeleton";
 import OwnerSetupPrompt from "../components/OwnerSetupPrompt";
 import OrderManagement from "../components/OrderManagement";
 import PaymentSummary from "../components/PaymentSummary";
@@ -43,7 +44,7 @@ function OwnerDashboard() {
           {error && <div className="dashboard-alert error">{error}</div>}
 
           {loading ? (
-            <div className="dashboard-empty">Loading your dashboard...</div>
+            <DashboardSkeleton cards={4} />
           ) : shopMissing ? (
             <OwnerSetupPrompt description="Add your shop details to start receiving orders and unlock your full owner workspace." />
           ) : (

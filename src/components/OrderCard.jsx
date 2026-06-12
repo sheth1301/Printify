@@ -1,10 +1,46 @@
+import { useEffect, useState } from "react";
 import { getStatusMeta } from "../utils/orderStatus";
-import { getOrderFileUrl, isImageFile } from "../utils/orderFiles";
+import { downloadOrderFile, fetchOrderFileBlob, getOrderFileUrl, isImageFile } from "../utils/orderFiles";
 
 function OrderCard({ order, onViewReceipt, showReceiptAction = false }) {
   const status = getStatusMeta(order.status);
   const previewUrl = getOrderFileUrl(order);
   const hasReceipt = showReceiptAction && order.paymentStatus === "paid";
+  const [imagePreviewUrl, setImagePreviewUrl] = useState("");
+  const [fileBusy, setFileBusy] = useState(false);
+
+  useEffect(() => {
+    if (!previewUrl || !isImageFile(order.fileName)) {
+      setImagePreviewUrl("");
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    let objectUrl = "";
+
+    fetchOrderFileBlob(order, { signal: controller.signal })
+      .then((blob) => {
+        objectUrl = URL.createObjectURL(blob);
+        setImagePreviewUrl(objectUrl);
+      })
+      .catch(() => setImagePreviewUrl(""));
+
+    return () => {
+      controller.abort();
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+  }, [order, previewUrl]);
+
+  const handleDownload = async () => {
+    try {
+      setFileBusy(true);
+      await downloadOrderFile(order);
+    } finally {
+      setFileBusy(false);
+    }
+  };
 
   return (
     <article className="dashboard-card order-card anim-fade-up">
@@ -17,8 +53,8 @@ function OrderCard({ order, onViewReceipt, showReceiptAction = false }) {
       </div>
 
       <div className="order-preview">
-        {previewUrl && isImageFile(order.fileName) ? (
-          <img src={previewUrl} alt={order.fileName} className="order-preview-image" />
+        {imagePreviewUrl ? (
+          <img src={imagePreviewUrl} alt={order.fileName} className="order-preview-image" />
         ) : (
           <div className="order-preview-file">
             <span>{order.fileName?.split(".").pop()?.toUpperCase() || "FILE"}</span>
@@ -56,9 +92,9 @@ function OrderCard({ order, onViewReceipt, showReceiptAction = false }) {
             </button>
           )}
           {previewUrl && (
-            <a href={previewUrl} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">
-              View File
-            </a>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={handleDownload} disabled={fileBusy}>
+              {fileBusy ? "Downloading..." : "Download File"}
+            </button>
           )}
         </div>
       )}

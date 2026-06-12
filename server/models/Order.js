@@ -11,6 +11,10 @@ const OrderSchema = new mongoose.Schema({
   customerPhone: { type: String, default: '' },
   fileName:  { type: String, required: true },
   filePath:  { type: String },     // server file path
+  fileMimeType: { type: String, default: '' },
+  fileSize: { type: Number, default: 0 },
+  fileChecksum: { type: String, default: '' },
+  filePageCount: { type: Number, default: 0 },
   printType: { type: String, enum: ['print', 'xerox'], default: 'print' },
   colorMode: { type: String, enum: ['bw', 'color'],   default: 'bw' },
   sides:     { type: String, enum: ['single', 'double'], default: 'single' },
@@ -28,5 +32,8 @@ OrderSchema.pre('save', function (next) {
   this.updatedAt = Date.now();
   next();
 });
+
+OrderSchema.index({ shop: 1, status: 1, createdAt: -1 });
+OrderSchema.index({ user: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Order', OrderSchema);

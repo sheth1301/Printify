@@ -16,7 +16,7 @@ function useOwnerDashboardData() {
         setLoading(true);
       }
 
-      const data = await apiRequest("/api/orders/shop", {
+      const data = await apiRequest("/api/orders/shop?limit=120", {
         headers: {
           ...authHeaders(),
         },
@@ -51,11 +51,9 @@ function useOwnerDashboardData() {
     const isMounted = () => mounted;
 
     fetchDashboard({ isMounted });
-    const intervalId = window.setInterval(() => fetchDashboard({ silent: true, isMounted }), 5000);
 
     return () => {
       mounted = false;
-      window.clearInterval(intervalId);
     };
   }, [fetchDashboard]);
 
@@ -115,6 +113,7 @@ function useOwnerDashboardData() {
     savingShopStatus,
     shop,
     shopMissing,
+    refresh: () => fetchDashboard({ silent: true }),
     updateOrderStatus,
     updateShopStatus,
     updatingOrderId,
