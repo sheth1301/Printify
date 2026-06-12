@@ -23,7 +23,8 @@ function Upload() {
   const [colorMode, setColorMode] = useState("bw");
   const [copies, setCopies] = useState(1);
   const [sides, setSides] = useState("single");
-  const [pages, setPages] = useState(1);
+  const [pageOption, setPageOption] = useState("all");
+  const [customPages, setCustomPages] = useState("");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -51,9 +52,7 @@ function Upload() {
 
   const shopName = shop?.name || "Selected Shop";
   const unitPrice = PRICES[colorMode];
-  const totalPages = Number(pages) || 1;
-  const amount = unitPrice * totalPages * copies;
-
+  const amount = unitPrice * copies;
   const handleFile = (selectedFile) => {
     if (!selectedFile) {
       return;
@@ -105,7 +104,8 @@ function Upload() {
           colorMode,
           printType,
           sides,
-          pages: totalPages,
+          pageOption,
+          customPages,
           notes,
           amount,
           fileName: file.name,
@@ -227,16 +227,46 @@ function Upload() {
                 </div>
               </div>
               <div className="form-group">
-                <label className="form-label">No. of Pages</label>
-                <input
-                  id="pages-input"
-                  type="number"
-                  className="form-input"
-                  min="1"
-                  max="500"
-                  value={pages}
-                  onChange={(event) => setPages(Math.max(1, parseInt(event.target.value, 10) || 1))}
-                />
+                <label className="form-label">Pages to Print</label>
+
+                <div className="tog-group">
+                  <button
+                    type="button"
+                    className={`tog-btn ${pageOption === "all" ? "active" : ""}`}
+                    onClick={() => setPageOption("all")}
+                  >
+                    All Pages
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`tog-btn ${pageOption === "custom" ? "active" : ""}`}
+                    onClick={() => setPageOption("custom")}
+                  >
+                    Custom Pages
+                  </button>
+                </div>
+
+                {pageOption === "custom" && (
+                  <>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9,-]*"
+                      className="custom-pages-input"
+                      placeholder="1-10,15,20-25"
+                      value={customPages}
+                      onChange={(e) => {
+                        const value = e.target.value.replace(/[^0-9,-]/g, "");
+                        setCustomPages(value);
+                      }}
+                    />
+
+                    <span className="custom-pages-hint">
+                      Examples: 1-10, 5, 8, 12-20
+                    </span>
+                  </>
+                )}
               </div>
             </div>
             <div className="form-group" style={{ marginTop: "16px" }}>
@@ -251,7 +281,21 @@ function Upload() {
               <div className="sl-row"><span>Shop</span><strong>{shopName}</strong></div>
               <div className="sl-row"><span>Service</span><strong>{printType === "print" ? "Print" : "Xerox"} / {colorMode === "bw" ? "B&W" : "Color"}</strong></div>
               <div className="sl-row"><span>Sides</span><strong>{sides === "single" ? "Single-sided" : "Double-sided"}</strong></div>
-              <div className="sl-row"><span>Pages x Copies</span><strong>{totalPages} pg x {copies} cop{copies > 1 ? "ies" : "y"}</strong></div>
+              <div className="sl-row">
+                <span>Pages</span>
+                <strong>
+                  {pageOption === "all"
+                    ? "All Pages"
+                    : customPages || "Custom Pages"}
+                </strong>
+              </div>
+
+              <div className="sl-row">
+                <span>Copies</span>
+                <strong>
+                  {copies} cop{copies > 1 ? "ies" : "y"}
+                </strong>
+              </div>
               <div className="sl-row"><span>Rate</span><strong>Rs.{unitPrice} / page</strong></div>
               <div className="sl-row sl-total"><span>Total Amount</span><strong>Rs.{amount}</strong></div>
             </div>

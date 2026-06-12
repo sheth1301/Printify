@@ -92,3 +92,48 @@
 .spin-icon { animation:spin 1s linear infinite; }
 
 @media (max-width:580px) { .opts-grid { grid-template-columns:1fr; } }
+/* ===== Pages Selection ===== */
+
+.page-select {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  color: var(--text-dark);
+  font-size: 0.9rem;
+  transition: all var(--t-fast);
+  outline: none;
+}
+
+.page-select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+}
+
+.custom-pages-input {
+  width: 100%;
+  height: 44px;
+  margin-top: 12px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  color: var(--text-dark);
+  font-size: 0.9rem;
+  transition: all var(--t-fast);
+  outline: none;
+}
+
+.custom-pages-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+}
+
+.custom-pages-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
