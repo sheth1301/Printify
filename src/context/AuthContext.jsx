@@ -1,146 +1,143 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { apiRequest, authHeaders } from "../utils/api";
-import { clearAuth, getStoredToken, getStoredUser, storeAuth } from "../utils/auth";
+import { 
+  signInWithEmailAndPassword, 
+  createUserWithEmailAndPassword, 
+  signOut, 
+  onAuthStateChanged,
+  updateProfile as updateFirebaseAuthProfile,
+  GoogleAuthProvider,
+  signInWithPopup
+} from "firebase/auth";
+import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
+import { auth, db } from "../config/firebase";
 
 const AuthContext = createContext(null);
 
-const resolveStoredState = () => ({
-  token: getStoredToken(),
-  user: getStoredUser(),
-});
-
 export function AuthProvider({ children }) {
-  const [{ token, user }, setAuthState] = useState(resolveStoredState);
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState("");
   const [authReady, setAuthReady] = useState(false);
 
   useEffect(() => {
-    const syncAuth = () => setAuthState(resolveStoredState());
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (firebaseUser) {
+        const token = await firebaseUser.getIdToken();
+        setToken(token);
+        
+        // Fetch user profile from Firestore
+        const userDocRef = doc(db, "users", firebaseUser.uid);
+        const userDoc = await getDoc(userDocRef);
+        
+        if (userDoc.exists()) {
+          setUser({ ...userDoc.data(), uid: firebaseUser.uid });
+        } else {
+          // If no doc exists (e.g. newly created via Google Auth just now), we create a basic one
+          const basicProfile = {
+            name: firebaseUser.displayName || "User",
+            email: firebaseUser.email,
+            role: "user"
+          };
+          await setDoc(userDocRef, basicProfile);
+          setUser({ ...basicProfile, uid: firebaseUser.uid });
+        }
+      } else {
+        setUser(null);
+        setToken("");
+      }
+      setAuthReady(true);
+    });
 
-    window.addEventListener("storage", syncAuth);
-    window.addEventListener("auth-changed", syncAuth);
-
-    return () => {
-      window.removeEventListener("storage", syncAuth);
-      window.removeEventListener("auth-changed", syncAuth);
-    };
+    return () => unsubscribe();
   }, []);
 
-  useEffect(() => {
-    let isMounted = true;
+  const login = useCallback(async ({ email, password }) => {
+    const userCredential = await signInWithEmailAndPassword(auth, email, password);
+    const userDocRef = doc(db, "users", userCredential.user.uid);
+    const userDoc = await getDoc(userDocRef);
+    const profile = userDoc.exists() ? { ...userDoc.data(), uid: userCredential.user.uid } : { uid: userCredential.user.uid, role: "user" };
+    setUser(profile);
+    return profile;
+  }, []);
 
-    if (!token) {
-      if (isMounted) {
-        setAuthReady(true);
-      }
-      return () => {
-        isMounted = false;
+  const loginWithGoogle = useCallback(async (role = "user") => {
+    const provider = new GoogleAuthProvider();
+    const userCredential = await signInWithPopup(auth, provider);
+    const userDocRef = doc(db, "users", userCredential.user.uid);
+    const userDoc = await getDoc(userDocRef);
+    
+    let profile;
+    if (userDoc.exists()) {
+      profile = { ...userDoc.data(), uid: userCredential.user.uid };
+    } else {
+      profile = {
+        name: userCredential.user.displayName || "User",
+        email: userCredential.user.email,
+        role: role
       };
+      await setDoc(userDocRef, profile);
+      profile.uid = userCredential.user.uid;
     }
+    setUser(profile);
+    return profile;
+  }, []);
 
-    apiRequest("/api/auth/profile", {
-      headers: {
-        ...authHeaders(),
-      },
-    })
-      .then((profile) => {
-        storeAuth({ token, user: profile });
-        if (isMounted) {
-          setAuthState({ token, user: profile });
-        }
-      })
-      .catch(() => {
-        clearAuth();
-        if (isMounted) {
-          setAuthState({ token: "", user: null });
-        }
-      })
-      .finally(() => {
-        if (isMounted) {
-          setAuthReady(true);
-        }
-      });
+  const register = useCallback(async (payload) => {
+    const { email, password, name, phone = "", role = "user", birthday = "", gender = "", state = "", city = "", locality = "", shopName = "" } = payload;
+    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+    const firebaseUser = userCredential.user;
+    
+    await updateFirebaseAuthProfile(firebaseUser, { displayName: name });
 
-    return () => {
-      isMounted = false;
+    const userProfile = {
+      name,
+      email,
+      phone,
+      role,
+      ...(role === "user" ? { birthday, gender, state, city, locality } : { shopName })
     };
-  }, [token]);
 
-  const saveSession = useCallback((session) => {
-    storeAuth(session);
-    setAuthState({
-      token: session.token || "",
-      user: session.user || null,
-    });
+    await setDoc(doc(db, "users", firebaseUser.uid), userProfile);
+    
+    const profile = { ...userProfile, uid: firebaseUser.uid };
+    setUser(profile);
+    return profile;
+  }, []);
+
+  const updateProfile = useCallback(async (payload) => {
+    if (!user) return;
+    const userDocRef = doc(db, "users", user.uid);
+    await updateDoc(userDocRef, payload);
+    setUser(prev => ({ ...prev, ...payload }));
+  }, [user]);
+
+  const logout = useCallback(async () => {
+    await signOut(auth);
   }, []);
 
   const refreshProfile = useCallback(async () => {
-    const profile = await apiRequest("/api/auth/profile", {
-      headers: {
-        ...authHeaders(),
-      },
-    });
-
-    saveSession({ token, user: profile });
-    return profile;
-  }, [saveSession, token]);
-
-  const login = useCallback(async (credentials) => {
-    const session = await apiRequest("/api/auth/login", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(credentials),
-    });
-
-    saveSession(session);
-    return session;
-  }, [saveSession]);
-
-  const register = useCallback(async (payload) => {
-    const session = await apiRequest("/api/auth/register", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
-
-    saveSession(session);
-    return session;
-  }, [saveSession]);
-
-  const updateProfile = useCallback(async (payload) => {
-    const profile = await apiRequest("/api/auth/profile", {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        ...authHeaders(),
-      },
-      body: JSON.stringify(payload),
-    });
-
-    saveSession({ token, user: profile });
-    return profile;
-  }, [saveSession, token]);
-
-  const logout = useCallback(() => {
-    clearAuth();
-    setAuthState({ token: "", user: null });
-    setAuthReady(true);
+    if (!auth.currentUser) return;
+    const userDocRef = doc(db, "users", auth.currentUser.uid);
+    const userDoc = await getDoc(userDocRef);
+    if (userDoc.exists()) {
+      const profile = { ...userDoc.data(), uid: auth.currentUser.uid };
+      setUser(profile);
+      return profile;
+    }
+    return null;
   }, []);
 
   const value = useMemo(() => ({
     authReady,
-    isAuthenticated: Boolean(token),
+    isAuthenticated: Boolean(user),
     token,
     user,
     login,
+    loginWithGoogle,
     logout,
     refreshProfile,
     register,
     updateProfile,
-  }), [authReady, login, logout, refreshProfile, register, token, updateProfile, user]);
+  }), [authReady, user, token, login, loginWithGoogle, logout, refreshProfile, register, updateProfile]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

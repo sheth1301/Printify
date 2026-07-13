@@ -59,7 +59,7 @@ function Navbar() {
             </svg>
           </span>
           <span>
-            Printify
+            PrintTech
             <small>Local print made simple</small>
           </span>
         </Link>

@@ -88,7 +88,7 @@ function ProfilePage() {
         <div className="container profile-layout">
           <aside className="profile-side card anim-fade-up">
             <div className="profile-badge">{(user?.name || "P").charAt(0).toUpperCase()}</div>
-            <h3>{user?.name || "Printify User"}</h3>
+            <h3>{user?.name || "PrintTech User"}</h3>
             <p>{user?.role === "shopOwner" ? "Owner access is enabled for this account." : "Customer access is enabled for this account."}</p>
 
             <div className="profile-stat-list">

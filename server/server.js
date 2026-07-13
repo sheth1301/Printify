@@ -10,7 +10,7 @@ const app = express();
 const defaultAllowedOrigins = [
   'http://localhost:3000',
   'http://localhost:5000',
-  'https://printify-murex.vercel.app',
+  'https://printtech-murex.vercel.app',
 ];
 const configuredOrigins = [
   process.env.CLIENT_URL,
@@ -73,19 +73,9 @@ app.use((err, _req, res, _next) => {
   return res.status(500).json({ message: 'Internal server error' });
 });
 
-/* ── MongoDB + Start ─────────────────────────────── */
+/* ── Start Server ─────────────────────────────── */
 const PORT = process.env.PORT || 5000;
-const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/printify';
 
-const startServer = async () => {
-  try {
-    await mongoose.connect(MONGO_URI);
-    console.log('✅ MongoDB connected');
-    app.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));
-  } catch (err) {
-    console.error('❌ MongoDB error:', err.message);
-    process.exit(1);
-  }
-};
+require('./cron'); // Start cron jobs
 
-startServer();
+app.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));

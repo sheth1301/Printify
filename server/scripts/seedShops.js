@@ -9,7 +9,7 @@ const Shop = require('../models/Shop');
 
 const DEMO_OWNER = {
   name: 'Demo Shop Owner',
-  email: 'demo-owner@printify.local',
+  email: 'demo-owner@printtech.local',
   password: 'demo1234',
   phone: '9999999999',
   role: 'shopOwner',

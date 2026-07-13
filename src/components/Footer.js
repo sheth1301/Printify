@@ -15,7 +15,7 @@ function Footer() {
                   <rect x="6" y="14" width="12" height="8" />
                 </svg>
               </span>
-              Printify
+              PrintTech
             </div>
             <p className="footer-desc">
               Print documents faster with a smooth online experience for upload, payment, and easy tracking.
@@ -47,7 +47,7 @@ function Footer() {
         </div>
 
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} Printify. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} PrintTech. All rights reserved.</span>
           <span>Built for students, offices, and quick local print pickup.</span>
         </div>
       </div>

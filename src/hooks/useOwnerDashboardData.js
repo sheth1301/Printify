@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { apiRequest, authHeaders } from "../utils/api";
+import { doc, getDoc, collection, query, where, getDocs, updateDoc } from "firebase/firestore";
+import { db } from "../config/firebase";
+import { useAuth } from "../context/AuthContext";
 
 function useOwnerDashboardData() {
+  const { user } = useAuth();
   const [shop, setShop] = useState(null);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -11,40 +14,48 @@ function useOwnerDashboardData() {
   const [savingShopStatus, setSavingShopStatus] = useState(false);
 
   const fetchDashboard = useCallback(async ({ silent = false, isMounted = () => true } = {}) => {
+    if (!user || user.role !== "shopOwner") return;
+    
     try {
       if (!silent && isMounted()) {
         setLoading(true);
       }
 
-      const data = await apiRequest("/api/orders/shop?limit=120", {
-        headers: {
-          ...authHeaders(),
-        },
-      });
+      const shopDocRef = doc(db, "shops", user.uid);
+      const shopDoc = await getDoc(shopDocRef);
 
       if (isMounted()) {
-        setShop(data.shop);
-        setOrders(data.orders);
-        setError("");
+        if (!shopDoc.exists()) {
+          setShopMissing(true);
+          setShop(null);
+          setOrders([]);
+          setLoading(false);
+          return;
+        }
+
+        const shopData = { _id: shopDoc.id, id: shopDoc.id, ...shopDoc.data() };
+        setShop(shopData);
         setShopMissing(false);
+
+        // Fetch Orders
+        const q = query(collection(db, "orders"), where("shopId", "==", user.uid));
+        const ordersSnap = await getDocs(q);
+        const fetchedOrders = ordersSnap.docs.map(d => ({ _id: d.id, id: d.id, ...d.data() }));
+        
+        setOrders(fetchedOrders);
+        setError("");
       }
     } catch (err) {
       if (isMounted()) {
-        if ((err.message || "").toLowerCase().includes("no shop found")) {
-          setShopMissing(true);
-          setError("");
-          setShop(null);
-          setOrders([]);
-        } else {
-          setError(err.message || "Unable to load your dashboard");
-        }
+        console.error(err);
+        setError(err.message || "Unable to load your dashboard");
       }
     } finally {
       if (isMounted()) {
         setLoading(false);
       }
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     let mounted = true;
@@ -60,21 +71,15 @@ function useOwnerDashboardData() {
   const updateOrderStatus = useCallback(async (orderId, status) => {
     try {
       setUpdatingOrderId(orderId);
-      const updatedOrder = await apiRequest(`/api/orders/${orderId}/status`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          ...authHeaders(),
-        },
-        body: JSON.stringify({ status }),
-      });
+      const orderRef = doc(db, "orders", orderId);
+      await updateDoc(orderRef, { status });
 
       setOrders((current) => current.map((order) => (
-        order._id === orderId ? { ...order, ...updatedOrder } : order
+        order._id === orderId ? { ...order, status } : order
       )));
-      setShop((current) => current ? { ...current, queueTime: updatedOrder.queueTime ?? current.queueTime } : current);
       setError("");
     } catch (err) {
+      console.error(err);
       setError(err.message || "Unable to update order");
     } finally {
       setUpdatingOrderId("");
@@ -88,18 +93,13 @@ function useOwnerDashboardData() {
 
     try {
       setSavingShopStatus(true);
-      const updatedShop = await apiRequest(`/api/shops/${shop._id}/status`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          ...authHeaders(),
-        },
-        body: JSON.stringify({ status }),
-      });
+      const shopRef = doc(db, "shops", shop._id);
+      await updateDoc(shopRef, { status });
 
-      setShop(updatedShop);
+      setShop(current => ({ ...current, status }));
       setError("");
     } catch (err) {
+      console.error(err);
       setError(err.message || "Unable to update shop status");
     } finally {
       setSavingShopStatus(false);

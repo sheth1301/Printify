@@ -56,7 +56,7 @@ function ProfileMenu() {
       {open && (
         <div className="profile-dropdown anim-scale">
           <div className="profile-summary">
-            <strong>{user?.name || "Printify User"}</strong>
+            <strong>{user?.name || "PrintTech User"}</strong>
             <span>{user?.email}</span>
             <small>{user?.role === "shopOwner" ? "Shop Owner" : "User"}</small>
           </div>

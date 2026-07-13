@@ -43,7 +43,7 @@ function Home() {
             <span className="section-tag">Modern print service</span>
             <h1>Upload, pay, print, and collect with one streamlined platform.</h1>
             <p className="hero-sub">
-              Printify helps customers and local print shops stay connected through a fast, reliable, and easy-to-use experience.
+              PrintTech helps customers and local print shops stay connected through a fast, reliable, and easy-to-use experience.
             </p>
 
             <div className="hero-actions">
@@ -64,7 +64,7 @@ function Home() {
                 <span className="section-tag">Easy flow</span>
                 <span className="panel-id">PRT-FLOW</span>
               </div>
-              <h3>Printify Service Timeline</h3>
+              <h3>PrintTech Service Timeline</h3>
               <p className="panel-copy">From upload to pickup, every step stays clear, quick, and easy to follow.</p>
 
               <div className="hero-progress">

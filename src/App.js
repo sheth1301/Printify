@@ -23,6 +23,7 @@ const OwnerDashboard = lazy(() => import("./pages/OwnerDashboard"));
 const OwnerOrders = lazy(() => import("./pages/OwnerOrders"));
 const OwnerQueue = lazy(() => import("./pages/OwnerQueue"));
 const OwnerHistory = lazy(() => import("./pages/OwnerHistory"));
+const AdminPortal = lazy(() => import("./pages/AdminPortal"));
 
 function App() {
   return (
@@ -60,6 +61,7 @@ function App() {
             <Route element={<PrivateRoute />}>
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/dashboard" element={<DashboardHome />} />
+              <Route path="/admin" element={<AdminPortal />} />
             </Route>
 
             <Route element={<PrivateRoute allowedRoles={["user"]} />}>

@@ -1,115 +1,81 @@
-const router  = require('express').Router();
-const jwt     = require('jsonwebtoken');
-const User    = require('../models/User');
-const protect = require('../middleware/auth');
+const express = require('express');
+const router = express.Router();
+const { google } = require('googleapis');
+const { db } = require('../config/firebase');
 
-const sign = (id) => jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+const oauth2Client = new google.auth.OAuth2(
+  process.env.GOOGLE_CLIENT_ID,
+  process.env.GOOGLE_CLIENT_SECRET,
+  `http://localhost:5000/api/auth/google/callback`
+);
 
-const sanitizeUser = (user) => ({
-  _id: user._id,
-  name: user.name,
-  email: user.email,
-  phone: user.phone || '',
-  role: user.role,
+router.get('/google', (req, res) => {
+  const { uid } = req.query;
+  if (!uid) return res.status(400).send('Missing uid parameter');
+
+  const url = oauth2Client.generateAuthUrl({
+    access_type: 'offline', // Request offline access to get a refresh token
+    prompt: 'consent', // Force consent screen to ensure refresh token is returned
+    scope: ['https://www.googleapis.com/auth/drive.file'],
+    state: uid
+  });
+
+  res.redirect(url);
 });
 
-/* ── POST /api/auth/register ──────────────────────── */
-router.post('/register', async (req, res) => {
-  try {
-    const { name, email, password, phone, role } = req.body;
-    if (!name || !email || !password)
-      return res.status(400).json({ message: 'Name, email and password are required' });
-
-    const normalizedEmail = String(email).trim().toLowerCase();
-    if (await User.findOne({ email: normalizedEmail }))
-      return res.status(409).json({ message: 'Email already registered' });
-
-    const allowedRole = ['user', 'shopOwner'].includes(role) ? role : 'user';
-    const user = await User.create({
-      name: String(name).trim(),
-      email: normalizedEmail,
-      password,
-      phone: phone ? String(phone).trim() : '',
-      role: allowedRole,
-    });
-
-    res.status(201).json({
-      token: sign(user._id),
-      user: sanitizeUser(user),
-    });
-  } catch (err) {
-    res.status(500).json({ message: err.message });
+router.get('/google/callback', async (req, res) => {
+  const { code, state: uid, error } = req.query;
+  
+  if (error) {
+    console.error('Google OAuth Error:', error);
+    return res.redirect('http://localhost:3000/dashboard/owner?drive=error');
   }
-});
+  
+  if (!code || !uid) return res.status(400).send('Missing code or uid');
 
-/* ── POST /api/auth/login ─────────────────────────── */
-router.post('/login', async (req, res) => {
   try {
-    const { email, password, role } = req.body;
-    if (!email || !password)
-      return res.status(400).json({ message: 'Email and password are required' });
-
-    const normalizedEmail = String(email).trim().toLowerCase();
-    const user = await User.findOne({ email: normalizedEmail });
-    if (!user || !(await user.matchPassword(password)))
-      return res.status(401).json({ message: 'Invalid email or password' });
-
-    if (role && user.role !== role) {
-      return res.status(403).json({ message: 'Invalid role selection' });
-    }
-
-    res.json({
-      token: sign(user._id),
-      user: sanitizeUser(user),
-    });
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-});
-
-/* ── GET /api/auth/profile ───────────────────────── */
-router.get('/profile', protect, (req, res) => {
-  res.json(sanitizeUser(req.user));
-});
-
-/* ── PUT /api/auth/profile ───────────────────────── */
-router.put('/profile', protect, async (req, res) => {
-  try {
-    const { name, email, phone, password } = req.body;
-    const user = await User.findById(req.user._id);
-
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
-    const nextEmail = email ? String(email).trim().toLowerCase() : user.email;
-    if (nextEmail !== user.email) {
-      const existing = await User.findOne({ email: nextEmail, _id: { $ne: user._id } });
-      if (existing) {
-        return res.status(409).json({ message: 'Email already registered' });
+    const { tokens } = await oauth2Client.getToken(code);
+    
+    // We only update if we got a refresh token. 
+    // If not, it means they already granted access previously and didn't see the consent screen.
+    // The 'prompt: consent' parameter above should prevent this, but just in case.
+    if (tokens.refresh_token) {
+      // Setup Drive API client to create the folder
+      oauth2Client.setCredentials(tokens);
+      const drive = google.drive({ version: 'v3', auth: oauth2Client });
+      
+      // Check if PrintTech folder exists, if not create it
+      let folderId;
+      const resDrive = await drive.files.list({
+        q: "mimeType='application/vnd.google-apps.folder' and name='PrintTech Uploads' and trashed=false",
+        fields: 'files(id, name)'
+      });
+      
+      if (resDrive.data.files.length > 0) {
+        folderId = resDrive.data.files[0].id;
+      } else {
+        const folder = await drive.files.create({
+          resource: {
+            name: 'PrintTech Uploads',
+            mimeType: 'application/vnd.google-apps.folder'
+          },
+          fields: 'id'
+        });
+        folderId = folder.data.id;
       }
-      user.email = nextEmail;
+
+      await db.collection('shops').doc(uid).update({
+        googleDriveRefreshToken: tokens.refresh_token,
+        googleDriveFolderId: folderId,
+        googleDriveLinked: true
+      });
     }
 
-    if (typeof name === 'string') {
-      user.name = name.trim();
-    }
-
-    if (typeof phone === 'string') {
-      user.phone = phone.trim();
-    }
-
-    if (password) {
-      if (String(password).length < 6) {
-        return res.status(400).json({ message: 'Password must be at least 6 characters long' });
-      }
-      user.password = password;
-    }
-
-    await user.save();
-    res.json(sanitizeUser(user));
+    res.redirect('http://localhost:3000/dashboard/owner?drive=success');
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error('Error in google callback:', err);
+    const errorMsg = err.message || 'Unknown error';
+    res.redirect(`http://localhost:3000/dashboard/owner?drive=error&message=${encodeURIComponent(errorMsg)}`);
   }
 });
 

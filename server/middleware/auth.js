@@ -1,17 +1,32 @@
-const jwt = require('jsonwebtoken');
-const User = require('../models/User');
+const { auth } = require('../config/firebase');
 
-module.exports = async (req, res, next) => {
-  const header = req.headers.authorization;
-  if (!header || !header.startsWith('Bearer ')) {
-    return res.status(401).json({ message: 'No token — access denied' });
-  }
+const protect = async (req, res, next) => {
   try {
-    const decoded = jwt.verify(header.split(' ')[1], process.env.JWT_SECRET);
-    req.user = await User.findById(decoded.id).select('-password');
-    if (!req.user) return res.status(401).json({ message: 'User not found' });
+    let token;
+    
+    if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
+      token = req.headers.authorization.split(' ')[1];
+    }
+
+    if (!token) {
+      return res.status(401).json({ message: 'Not authorized, no token' });
+    }
+
+    // Verify Firebase token
+    const decodedToken = await auth.verifyIdToken(token);
+    
+    // Add user info to request
+    req.user = {
+      _id: decodedToken.uid, // Map uid to _id for backward compatibility
+      uid: decodedToken.uid,
+      email: decodedToken.email
+    };
+    
     next();
-  } catch {
-    res.status(401).json({ message: 'Token invalid or expired' });
+  } catch (error) {
+    console.error('Auth middleware error:', error);
+    res.status(401).json({ message: 'Not authorized, token failed' });
   }
 };
+
+module.exports = protect;
