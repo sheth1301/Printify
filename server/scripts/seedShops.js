@@ -6,6 +6,7 @@ dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
 const User = require('../models/User');
 const Shop = require('../models/Shop');
+const { db } = require('../config/firebase');
 
 const DEMO_OWNER = {
   name: 'Demo Shop Owner',
@@ -97,30 +98,51 @@ const DEMO_SHOPS = [
 ];
 
 async function seedShops() {
-  if (!process.env.MONGO_URI) {
-    throw new Error('MONGO_URI is missing in server/.env');
+  // 1. Seed MongoDB if MONGO_URI is set
+  if (process.env.MONGO_URI) {
+    try {
+      await mongoose.connect(process.env.MONGO_URI);
+      let owner = await User.findOne({ email: DEMO_OWNER.email });
+      if (!owner) {
+        owner = await User.create(DEMO_OWNER);
+        console.log(`Created MongoDB demo owner: ${owner.email}`);
+      }
+      for (const shopData of DEMO_SHOPS) {
+        await Shop.findOneAndUpdate(
+          { name: shopData.name },
+          { ...shopData, owner: owner._id },
+          { upsert: true, new: true, setDefaultsOnInsert: true }
+        );
+        console.log(`Upserted MongoDB shop: ${shopData.name}`);
+      }
+      console.log('Demo shops seeded into MongoDB successfully.');
+    } catch (err) {
+      console.warn('MongoDB Seeding skipped/failed:', err.message);
+    }
   }
 
-  await mongoose.connect(process.env.MONGO_URI);
-
-  let owner = await User.findOne({ email: DEMO_OWNER.email });
-  if (!owner) {
-    owner = await User.create(DEMO_OWNER);
-    console.log(`Created demo owner: ${owner.email}`);
+  // 2. Seed Firebase Firestore if db is initialized
+  if (db) {
+    try {
+      for (const shopData of DEMO_SHOPS) {
+        const docId = shopData.name.toLowerCase().replace(/[^\w]+/g, '-');
+        await db.collection('shops').doc(docId).set(
+          {
+            ...shopData,
+            shopId: docId,
+            updatedAt: new Date().toISOString(),
+          },
+          { merge: true }
+        );
+        console.log(`Upserted Firestore shop: ${shopData.name}`);
+      }
+      console.log('✅ Demo shops seeded into Firebase Firestore successfully.');
+    } catch (err) {
+      console.warn('Firestore Seeding notice:', err.message);
+    }
   } else {
-    console.log(`Using existing demo owner: ${owner.email}`);
+    console.log('💡 Notice: Skipping Firestore seeding until server/.env is created with your Firebase credentials.');
   }
-
-  for (const shopData of DEMO_SHOPS) {
-    await Shop.findOneAndUpdate(
-      { name: shopData.name },
-      { ...shopData, owner: owner._id },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
-    console.log(`Upserted shop: ${shopData.name}`);
-  }
-
-  console.log('Demo shops seeded successfully.');
 }
 
 seedShops()
@@ -129,5 +151,7 @@ seedShops()
     process.exitCode = 1;
   })
   .finally(async () => {
-    await mongoose.connection.close();
+    if (mongoose.connection.readyState !== 0) {
+      await mongoose.connection.close();
+    }
   });

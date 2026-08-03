@@ -23,7 +23,7 @@ const configuredOrigins = [
 const allowedOrigins = [...new Set([...defaultAllowedOrigins, ...configuredOrigins])];
 const corsOptions = {
   origin(origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin || allowedOrigins.includes(origin) || process.env.VERCEL) {
       return callback(null, true);
     }
 
@@ -73,9 +73,12 @@ app.use((err, _req, res, _next) => {
   return res.status(500).json({ message: 'Internal server error' });
 });
 
-/* ── Start Server ─────────────────────────────── */
-const PORT = process.env.PORT || 5000;
+/* ── Start Server / Export for Vercel ─────────────── */
+if (!process.env.VERCEL) {
+  const PORT = process.env.PORT || 5000;
+  require('./cron'); // Start cron jobs
+  app.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));
+}
 
-require('./cron'); // Start cron jobs
+module.exports = app;
 
-app.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));

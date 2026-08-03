@@ -4,7 +4,12 @@ const fs = require('fs');
 const crypto = require('crypto');
 const { v4: uuidv4 } = require('uuid');
 
-const uploadDir = path.join(__dirname, '../uploads');
+const os = require('os');
+
+const uploadDir = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'uploads')
+  : path.join(__dirname, '../uploads');
+
 const tempDir = path.join(uploadDir, '.tmp');
 
 if (!fs.existsSync(uploadDir)) {
